@@ -1,98 +1,184 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Ionicons } from "@expo/vector-icons";
+import React from "react";
+import {
+    ActivityIndicator,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { PokemonCard } from "../../components/PokemonCard";
+import { useTheme } from "../../context/ThemeContext";
+import { usePokemon } from "../../hooks/usePokemon";
+import { useAppDispatch } from "../../hooks/useRedux";
+import { addDisliked, addLiked } from "../../store/pokemonHistorySlice";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function SwipeScreen() {
+    const { colors, mode, toggleTheme } = useTheme();
+    const { data, isLoading, isError, error, fetchNewPokemon } = usePokemon();
+    const dispatch = useAppDispatch();
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    const handleLike = () => {
+        if (data) {
+            dispatch(addLiked(data));
+            console.log(`Liked ${data.name}!`);
+        }
+        fetchNewPokemon();
+    };
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+    const handleDislike = () => {
+        if (data) {
+            dispatch(addDisliked(data));
+            console.log(`Disliked ${data.name}!`);
+        }
+        fetchNewPokemon();
+    };
+
+    return (
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+            <StatusBar barStyle={mode === "dark" ? "light-content" : "dark-content"} />
+
+            {/* Header */}
+            <View style={styles.header}>
+                <Text style={[styles.title, { color: colors.text }]}>PokéSwipe</Text>
+                <TouchableOpacity
+                    style={[styles.themeToggle, { backgroundColor: colors.surface }]}
+                    onPress={toggleTheme}
+                    activeOpacity={0.8}
+                >
+                    <Ionicons
+                        name={mode === "dark" ? "sunny" : "moon"}
+                        size={24}
+                        color={colors.accent}
+                    />
+                </TouchableOpacity>
+            </View>
+
+            {/* Main Content */}
+            <View style={styles.content}>
+                {isLoading && (
+                    <View style={styles.centerContent}>
+                        <ActivityIndicator size="large" color={colors.accent} />
+                        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+                            Finding a Pokémon...
+                        </Text>
+                    </View>
+                )}
+
+                {isError && (
+                    <View style={styles.centerContent}>
+                        <Ionicons name="alert-circle" size={64} color="#ef4444" />
+                        <Text style={[styles.errorText, { color: colors.text }]}>
+                            Oops! Something went wrong
+                        </Text>
+                        <Text style={[styles.errorMessage, { color: colors.textSecondary }]}>
+                            {error?.message}
+                        </Text>
+                        <TouchableOpacity
+                            style={[styles.retryButton, { backgroundColor: colors.accent }]}
+                            onPress={fetchNewPokemon}
+                        >
+                            <Text style={styles.retryButtonText}>Try Again</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                {data && !isLoading && !isError && (
+                    <PokemonCard
+                        data={data}
+                        onLike={handleLike}
+                        onDislike={handleDislike}
+                    />
+                )}
+            </View>
+
+        </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
+    container: {
+        flex: 1,
+    },
+    header: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 20,
+        paddingTop: 15,
+        paddingBottom: 10,
+    },
+    title: {
+        fontSize: 28,
+        fontWeight: "800",
+        letterSpacing: 1,
+    },
+    themeToggle: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        justifyContent: "center",
+        alignItems: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+    },
+    content: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        paddingHorizontal: 20,
+    },
+    centerContent: {
+        alignItems: "center",
+        gap: 12,
+    },
+    loadingText: {
+        fontSize: 16,
+        marginTop: 10,
+    },
+    errorText: {
+        fontSize: 20,
+        fontWeight: "700",
+        marginTop: 10,
+    },
+    errorMessage: {
+        fontSize: 14,
+        textAlign: "center",
+    },
+    retryButton: {
+        paddingHorizontal: 24,
+        paddingVertical: 12,
+        borderRadius: 25,
+        marginTop: 15,
+    },
+    retryButtonText: {
+        color: "#fff",
+        fontWeight: "700",
+        fontSize: 16,
+    },
+    refreshButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        marginHorizontal: 20,
+        marginBottom: 20,
+        borderRadius: 25,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+    },
+    refreshText: {
+        fontWeight: "600",
+        fontSize: 15,
+    },
 });
